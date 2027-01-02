@@ -1,3 +1,7 @@
+## 2 Jan 2027 — chess playability fixes
+
+- 4D Human Chess playability fixes (Agent 9 test): front-screen picture now reuses the inline hero artwork (icon-512.png is not in the repo and 404ed), Start Play scrolls straight to the board, front Sound toggle drives the game sound, the king can never be captured (including by portal), New Game cancels a pending bot move, Undo refunds portal tokens to the right player, checkmate/stalemate count portal escapes, a saved bot-turn game resumes instead of soft-locking, Hint only works on your turn, and quiz answers lock once chosen. Stripe unchanged.
+
 ## 2 Jan 2027 — front screen like Ned Kelly
 
 - PlayStation-style front screen (realistic title picture, Start Play / Options / Settings / How to Play) with separate pages, full-screen phone layout, left rail removed so nothing is cut off or overlapped, and richer graphics detail (light, depth, sheen). Stripe unchanged.

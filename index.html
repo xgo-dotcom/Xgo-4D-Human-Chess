@@ -191,7 +191,7 @@ main button:active{transform:scale(.97)}
 body.xgo-large-text{font-size:118%}
 body.xgo-reduce-motion *,body.xgo-reduce-motion *::before,body.xgo-reduce-motion *::after{animation:none!important;transition:none!important}
 #xgo-front{position:fixed;inset:0;z-index:9999;height:100dvh;width:100vw;overflow-y:auto;-webkit-overflow-scrolling:touch;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#05070f}
-#xgo-front .bg{position:absolute;inset:0;background:url("icon-512.png") center/cover no-repeat;filter:saturate(1.15) contrast(1.07)}
+#xgo-front .bg{position:absolute;inset:0;background:radial-gradient(900px 600px at 50% 20%,#26356e,#05070f) center/cover no-repeat;filter:saturate(1.15) contrast(1.07)}
 #xgo-front .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,6,18,.28),rgba(3,6,18,.55) 45%,rgba(3,6,18,.94))}
 #xgo-front .wrap{position:relative;min-height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:max(18px,env(safe-area-inset-top)) 18px max(22px,env(safe-area-inset-bottom));text-align:center}
 #xgo-front h1{font-size:clamp(30px,9vw,58px);line-height:1.02;margin:0 0 6px;text-shadow:0 4px 24px #000;letter-spacing:.5px}
@@ -242,11 +242,11 @@ function show(id){document.getElementById('xgo-front-menu').style.display=id?'no
 var t=id?document.querySelector('#xgo-page-'+id+' button'):document.querySelector('[data-xgo="play"]');if(t)t.focus()}
 F.addEventListener('click',function(e){var s=e.target.closest('[data-xgo-set]');if(s){S[s.dataset.xgoSet]=!S[s.dataset.xgoSet];save();apply();return}
 var b=e.target.closest('[data-xgo]');if(!b)return;var a=b.dataset.xgo;
-if(a==='play'){F.hidden=true;document.body.style.overflow='';window.scrollTo(0,0);var m=document.getElementById('xgo-main')||document.querySelector('main');if(m){m.setAttribute('tabindex','-1');m.focus({preventScroll:true})}}
+if(a==='play'){F.hidden=true;document.body.style.overflow='';var t=document.querySelector('#play .card, #board');var m=document.getElementById('xgo-main')||document.querySelector('main');if(m){m.setAttribute('tabindex','-1');m.focus({preventScroll:true})}if(t){var go=function(){t.scrollIntoView({block:'start',behavior:'instant'})};requestAnimationFrame(go);if(document.readyState!=='complete')window.addEventListener('load',go,{once:true})}else window.scrollTo(0,0);}
 else if(a==='back')show(null);else if(a==='fullscreen'){var el=document.documentElement;if(el.requestFullscreen)el.requestFullscreen().catch(function(){})}
 else show(a)});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!F.hidden)show(null)});
-document.body.style.overflow='hidden';apply();})();
+document.body.style.overflow='hidden';apply();function heroBg(){var img=document.querySelector('main img[src^="data:image"]');var bg=F.querySelector('.bg');if(img&&bg){bg.style.backgroundImage='url("'+img.src+'")';bg.style.backgroundSize='cover';bg.style.backgroundPosition='center'}}function syncSound(){var b=document.getElementById('soundBtn')||document.getElementById('sound');if(!b)return;var on=/Sound on/.test(b.textContent);if(!!S.sound!==on)b.click()}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){heroBg();syncSound()});else{heroBg();syncSound()}F.addEventListener('click',function(e){if(e.target.closest('[data-xgo-set="sound"]'))setTimeout(syncSound,0)});})();
 </script>
 
 <a class="xgo-skip" href="#xgo-main">Skip to main content</a>
@@ -333,8 +333,8 @@ function startBoard(){const b=emptyBoard(),back=["r","n","b","q","k","b","n","r"
  for(let x=0;x<8;x++){b[0][0][x]={t:back[x],c:"b"};b[0][1][x]={t:"p",c:"b"};b[0][6][x]={t:"p",c:"w"};b[0][7][x]={t:back[x],c:"w"}}return b}
 const inside=(x,y,z)=>x>=0&&x<8&&y>=0&&y<8&&z>=0&&z<3;
 const opp=c=>c==="w"?"b":"w";
-function pseudo(b,x,y,z){const pc=b[z][y][x];if(!pc)return[];const out=[],add=(X,Y,Z,capOnly,quietOnly)=>{if(!inside(X,Y,Z))return false;const q=b[Z][Y][X];
- if(q&&q.c===pc.c)return false;if(capOnly&&!q)return true;if(quietOnly&&q)return false;out.push({x,y,z,X,Y,Z,cap:q?q.t:null});return !q};
+function pseudo(b,x,y,z,allowKing){const pc=b[z][y][x];if(!pc)return[];const out=[],add=(X,Y,Z,capOnly,quietOnly)=>{if(!inside(X,Y,Z))return false;const q=b[Z][Y][X];
+ if(q&&(q.c===pc.c||(q.t==="k"&&!allowKing)))return false;if(capOnly&&!q)return true;if(quietOnly&&q)return false;out.push({x,y,z,X,Y,Z,cap:q?q.t:null});return !q};
  const slide=dirs=>{for(const[dx,dy,dz]of dirs){let X=x,Y=y,Z=z;while(true){X+=dx;Y+=dy;Z+=dz;if(!inside(X,Y,Z))break;if(!add(X,Y,Z))break}}};
  const orth=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
  const diag=[];for(const dx of[-1,1])for(const dy of[-1,1]){diag.push([dx,dy,0],[dx,0,dy],[0,dx,dy])}
@@ -352,11 +352,11 @@ function applyMove(b,m){const nb=b.map(l=>l.map(r=>r.slice()));let pc=nb[m.z][m.
 function findKing(b,c){for(let z=0;z<3;z++)for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=b[z][y][x];if(p&&p.t==="k"&&p.c===c)return{x,y,z}}return null}
 function attacked(b,c){const k=findKing(b,c);if(!k)return true;
  for(let z=0;z<3;z++)for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=b[z][y][x];
-  if(p&&p.c===opp(c)&&pseudo(b,x,y,z).some(m=>m.X===k.x&&m.Y===k.y&&m.Z===k.z))return true}return false}
+  if(p&&p.c===opp(c)&&pseudo(b,x,y,z,true).some(m=>m.X===k.x&&m.Y===k.y&&m.Z===k.z))return true}return false}
 function legalMoves(b,c){const out=[];for(let z=0;z<3;z++)for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=b[z][y][x];
  if(p&&p.c===c)for(const m of pseudo(b,x,y,z))if(!attacked(applyMove(b,m),c))out.push(m)}return out}
 function portalMoves(b,c){const out=[];for(let z=0;z<3;z++)for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=b[z][y][x];
- if(p&&p.c===c)for(let Z=0;Z<3;Z++)if(Z!==z){const q=b[Z][y][x];if(!q||q.c!==c){const m={x,y,z,X:x,Y:y,Z,cap:q?q.t:null,portal:true};
+ if(p&&p.c===c)for(let Z=0;Z<3;Z++)if(Z!==z){const q=b[Z][y][x];if(!q||(q.c!==c&&q.t!=="k")){const m={x,y,z,X:x,Y:y,Z,cap:q?q.t:null,portal:true};
   if(!attacked(applyMove(b,m),c))out.push(m)}}}return out}
 function evaluate(b){let s=0;for(const l of b)for(const r of l)for(const p of r)if(p)s+=(p.c==="b"?1:-1)*VAL[p.t];return s}
 function botMove(b,diff,tokens){let ms=legalMoves(b,"b");if(tokens>0&&Math.random()<0.12)ms=ms.concat(portalMoves(b,"b"));
@@ -425,10 +425,10 @@ function setStatus(t){$("status").textContent=t}
 function doMove(m,who){const name=moveName(S.b,m);if(m.cap)(who==="w"?S.capW:S.capB).push(m.cap);
  if(m.portal)S.tokens[who]--;S.b=applyMove(S.b,m);S.hist.push({name,m});S.snaps.push(JSON.stringify(S.b));S.sel=null;S.portal=false;
  beep(m.cap?220:m.portal?880:520,.18);return name}
-function endCheck(c){const ms=legalMoves(S.b,c);if(ms.length)return false;S.over=true;
+function endCheck(c){const ms=legalMoves(S.b,c);if(ms.length)return false;if(S.tokens[c]>0&&portalMoves(S.b,c).length)return false;S.over=true;
  setStatus(attacked(S.b,c)?(c==="b"?"🏆 Checkmate — you win the giant board!":"🤖 Checkmate — bot wins. New game?"):"🤝 Stalemate — draw.");return true}
-function afterPlayer(){if(endCheck("b")){render();return}S.turn="b";setStatus("🤖 Bot is thinking…");render();
- setTimeout(()=>{const m=botMove(S.b,$("diff").value,S.tokens.b);if(!m){endCheck("b");render();return}
+let botTimer=null;function afterPlayer(){if(endCheck("b")){render();return}S.turn="b";setStatus("🤖 Bot is thinking…");render();
+ clearTimeout(botTimer);botTimer=setTimeout(()=>{if(S.turn!=="b"||S.over)return;const m=botMove(S.b,$("diff").value,S.tokens.b);if(!m){endCheck("b");render();return}
   const name=doMove(m,"b");S.turn="w";if(!endCheck("w"))setStatus((attacked(S.b,"w")?"⚠️ Check! ":"")+"Bot played "+name+" — your move.");render()},450)}
 function tap(x,y,z){if(S.over||S.turn!=="w")return;const p=S.b[z][y][x];
  const mv=myMoves().find(m=>m.X===x&&m.Y===y&&m.Z===z);
@@ -440,13 +440,13 @@ function layerTap(z){if(S.portal&&S.sel&&S.turn==="w"&&!S.over){if(S.tokens.w<=0
   if(m){S.layer=z;doMove(m,"w");afterPlayer();return}setStatus("🌀 Portal blocked there — pick another layer or piece.");}
  S.layer=z;render()}
 $("portal").onclick=()=>{S.portal=!S.portal;setStatus(S.portal?"🌀 Portal armed: select your piece, then tap a layer button.":"Portal disarmed.");render()};
-$("newGame").onclick=()=>{const snd=S.sound;S=fresh();S.sound=snd;setStatus("New game — your move, tap a white human piece.");render()};
+$("newGame").onclick=()=>{clearTimeout(botTimer);const snd=S.sound;S=fresh();S.sound=snd;setStatus("New game — your move, tap a white human piece.");render()};
 $("undo").onclick=()=>{if(S.turn!=="w"||!S.hist.length)return;for(let i=0;i<2&&S.hist.length;i++){const h=S.hist.pop();S.snaps.pop();
-  if(h.m.cap)(h.name.includes("🤖")?0:0);if(h.m.portal)S.tokens[S.hist.length%2?"w":"b"]++}
+  if(h.m.cap)(h.name.includes("🤖")?0:0);if(h.m.portal)S.tokens[S.hist.length%2?"b":"w"]++}
  S.b=JSON.parse(S.snaps[S.snaps.length-1]);S.over=false;S.sel=null;
  S.capW=S.hist.filter((h,i)=>i%2===0&&h.m.cap).map(h=>h.m.cap);S.capB=S.hist.filter((h,i)=>i%2===1&&h.m.cap).map(h=>h.m.cap);
  setStatus("Undone — your move.");render()};
-$("hint").onclick=()=>{const ms=legalMoves(S.b,"w");if(!ms.length)return;
+$("hint").onclick=()=>{if(S.over||S.turn!=="w")return;const ms=legalMoves(S.b,"w");if(!ms.length)return;
  const best=ms.slice().sort((a,b2)=>evaluate(applyMove(S.b,a))-evaluate(applyMove(S.b,b2)))[0];
  S.sel={x:best.x,y:best.y,z:best.z};S.layer=best.Z;setStatus("💡 Try "+moveName(S.b,best));render()};
 $("sound").onclick=()=>{S.sound=!S.sound;render();beep(740,.12)};
@@ -455,10 +455,10 @@ $("copyMoves").onclick=async()=>{const t=S.hist.map((h,i)=>(i+1)+". "+h.name).jo
 $("exportMoves").onclick=()=>{try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([S.hist.map((h,i)=>(i+1)+". "+h.name).join("\n")],{type:"text/plain"}));a.download="xgo-4d-human-chess-moves.txt";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}catch(e){$("copyMsg").textContent="Download was blocked in this browser — nothing was downloaded, and your data is still here.";}};
 let qDone={};$("quizBox").innerHTML=QUIZ.map((q,i)=>`<div class="card"><b>${i+1}. ${q.q}</b><br>`+
  q.o.map((o,j)=>`<button type=button class="act" data-q="${i}" data-j="${j}">${o}</button>`).join("")+`<p class="muted" id="qw${i}"></p></div>`).join("");
-document.querySelectorAll("[data-q]").forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.q,j=+btn.dataset.j;qDone[i]=j===QUIZ[i].a;
+document.querySelectorAll("[data-q]").forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.q,j=+btn.dataset.j;if(i in qDone)return;qDone[i]=j===QUIZ[i].a;
  $("qw"+i).textContent=(qDone[i]?"✅ ":"❌ ")+QUIZ[i].why;
  $("quizScore").textContent="Score: "+Object.values(qDone).filter(Boolean).length+" / "+QUIZ.length});
-if(S.hist.length)setStatus("Saved game restored — your move.");render();
+if(S.hist.length&&S.turn==="w"&&!S.over)setStatus("Saved game restored — your move.");render();if(S.turn==="b"&&!S.over){setStatus("Saved game restored — bot to move.");afterPlayerResume();}function afterPlayerResume(){clearTimeout(botTimer);botTimer=setTimeout(()=>{if(S.turn!=="b"||S.over)return;const m=botMove(S.b,$("diff").value,S.tokens.b);if(!m){endCheck("b");render();return}const name=doMove(m,"b");S.turn="w";if(!endCheck("w"))setStatus((attacked(S.b,"w")?"⚠️ Check! ":"")+"Bot played "+name+" — your move.");render()},450)}
 </script><footer class="xgo-footer"><p>© 2026–2027 Xgo — All Rights Reserved. Original Xgo demo/starter, honest limits shown above. Ask first for permission to copy or change this package: pull request only, and only moelzy merges. Version v1000.0.</p><p><a href="#top">Back to top</a></p></footer>
 <script>/* xgo-offline-shell 1 Jan 2027: offline app shell (sw.js) so this package still opens with no reception after a first visit on the live HTTPS link; nothing typed is stored. */if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(reg){var last=Date.now();document.addEventListener("visibilitychange",function(){if(document.visibilityState!=="visible"||Date.now()-last<900000)return;last=Date.now();var u=reg.update&&reg.update();if(u&&u.catch)u.catch(function(){});});}).catch(function(){});});}</script>
 </body></html>
